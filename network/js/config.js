@@ -9,8 +9,11 @@
 const VOTE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw1aPnp3sEuvte2ungX4ckAWzgKF2a-PlBS7GV24LUhq7AGPzWUM_gPXwFPtPh355j3/exec';
 
 window.BOOTH_CONFIG = {
-  // الباركود يودّي لصفحة التصويت
-  registrationUrl: VOTE_SCRIPT_URL || 'https://example.com/vote',
+  // الباركود يودّي لصفحة التصويت: على GitHub صفحة vote اللي جنبها،
+  // ولو الشاشة مفتوحة من الجهاز يودّي لصفحة Apps Script الاحتياطية
+  registrationUrl: /github\.io$/i.test(location.hostname)
+    ? new URL('../vote/', location.href).href
+    : (VOTE_SCRIPT_URL || 'https://example.com/vote'),
 
   // مصدر الأسماء: نفس سكربت التصويت
   dataUrl: VOTE_SCRIPT_URL ? VOTE_SCRIPT_URL + '?api=names' : '',

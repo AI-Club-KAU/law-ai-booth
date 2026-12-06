@@ -87,6 +87,20 @@
   .vote.no{background:linear-gradient(90deg,var(--violet),var(--violet-2))}
   .vote:active{transform:scale(.97)}
   .vote:disabled{opacity:.5}
+  /* اختيار قبل الإرسال: المختار يبرز بإطار وعلامة، والثاني يخفت */
+  .buttons.has-choice .vote{opacity:.38;box-shadow:none}
+  .buttons.has-choice .vote.selected{opacity:1;outline:3px solid var(--navy-800);outline-offset:3px;box-shadow:0 10px 24px rgba(11,37,82,.22)}
+  .vote.selected::after{content:"✓";position:absolute;top:6px;left:10px;font-size:.55em;line-height:1}
+
+  .submit{
+    display:block;width:100%;margin-top:14px;font-family:inherit;border:none;cursor:pointer;
+    font-size:22px;font-weight:700;padding:16px 0;border-radius:4px;color:#fff;
+    background:linear-gradient(90deg,var(--navy-800),var(--navy-600));
+    box-shadow:0 10px 24px rgba(11,37,82,.22);transition:transform .12s ease, opacity .2s;
+  }
+  .submit:active{transform:scale(.98)}
+  .submit:disabled{opacity:.35;cursor:default;box-shadow:none}
+  .show-results .submit{display:none}
 
   /* results */
   .results{display:none;margin-top:24px;flex-direction:column;gap:10px}
@@ -123,6 +137,7 @@
   .kiosk header{max-width:900px} .kiosk .panel{max-width:900px;padding:80px 40px 40px}
   .kiosk h1{font-size:clamp(30px,4.6vw,48px)}
   .kiosk .vote{font-size:46px;padding:34px 0}
+  .kiosk .submit{font-size:32px;padding:24px 0;margin-top:20px}
   .kiosk .field label{font-size:20px} .kiosk .field input{font-size:26px;padding:18px 20px} .kiosk .field small{font-size:16px}
   .kiosk .tab{font-size:24px}
 </style>
@@ -148,6 +163,7 @@
     <button class="vote yes" data-v="yes">نعم</button>
     <button class="vote no" data-v="no">لا</button>
   </div>
+  <button class="submit" id="submit" disabled>إرسال</button>
 
   <div class="done" id="done">تم تسجيل صوتك، شكراً لمشاركتك<small id="doneSub"></small></div>
 
@@ -207,7 +223,19 @@
     $('sub').textContent = 'هذه نتائج التصويت حتى الآن.';
   }
 
-  function setBusy(b){ buttons.forEach(x => x.disabled = b); }
+  // الاختيار الحالي (يقدر يغيّره قبل ما يضغط إرسال)
+  let choice = null;
+  function setChoice(v){
+    choice = v;
+    buttons.forEach(x => x.classList.toggle('selected', x.dataset.v === v));
+    document.querySelector('.buttons').classList.toggle('has-choice', !!v);
+    $('submit').disabled = !v;
+  }
+  function setBusy(b){
+    buttons.forEach(x => x.disabled = b);
+    $('submit').disabled = b || !choice;
+    $('submit').textContent = b ? 'جارٍ الإرسال…' : 'إرسال';
+  }
 
   const HINT = 'سيظهر اسمك في شبكة الحضور على الشاشة';
   function nameValue(){ return $('name').value.replace(/\s+/g, ' ').trim(); }
@@ -218,8 +246,15 @@
   $('name').addEventListener('input', () => { if (nameValue()) markName(true); });
   $('name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 
+  // نعم/لا يختار بس، والضغط مرة ثانية على نفس الزر يلغي الاختيار
   buttons.forEach(b => b.addEventListener('click', () => {
-    const v = b.dataset.v;
+    setChoice(choice === b.dataset.v ? null : b.dataset.v);
+    $('err').style.display = 'none';
+  }));
+
+  $('submit').addEventListener('click', () => {
+    const v = choice;
+    if (!v) return;
     const name = nameValue();
     if (!name){ markName(false); $('name').focus(); return; }
     markName(true);
@@ -233,6 +268,7 @@
           $('agreeText').textContent = t.total === 1 ? 'أنت أول من صوّت، شكراً لك' : 'من الزوار يشاركونك الرأي';
           $('thanks').classList.add('show');
           $('name').value = '';   // جاهز للزائر اللي بعده
+          setChoice(null);
           setTimeout(() => { $('thanks').classList.remove('show'); setBusy(false); }, 3000);
         } else {
           try { localStorage.setItem(VOTED_KEY, v); } catch(e){}
@@ -240,7 +276,7 @@
         }
       })
       .catch(() => { setBusy(false); $('err').style.display = 'block'; });
-  }));
+  });
 
   // جوال سبق وصوّت: اعرض النتائج مباشرة بدل التصويت مرة ثانية
   if (!KIOSK){

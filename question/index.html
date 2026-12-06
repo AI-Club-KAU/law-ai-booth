@@ -10,6 +10,12 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw1aPnp3sEuvte2ungX4ckAWzgKF2a-PlBS7GV24LUhq7AGPzWUM_gPXwFPtPh355j3/exec";
   /* ============================================================== */
   const POLL_MS = 4000;
+
+  // الباركود: على GitHub يودّي لصفحة التصويت اللي جنبها (law-ai-booth/vote/)،
+  // ولو الصفحة مفتوحة من الجهاز يودّي لصفحة Apps Script الاحتياطية
+  const VOTE_PAGE_URL = /github\.io$/i.test(location.hostname)
+    ? new URL("../vote/", location.href).href
+    : SCRIPT_URL;
 </script>
 <script src="lib/qrcode.min.js"></script>
 <style>
@@ -385,7 +391,7 @@
     $("qr").innerHTML = '<div class="setup">لم يتم ربط الصفحة بعد.<br>ضع رابط Apps Script في أعلى الملف (SCRIPT_URL).</div>';
     render({ yes: 0, no: 0 });
   } else {
-    makeQR(SCRIPT_URL);
+    makeQR(VOTE_PAGE_URL);
     poll();
   }
 
